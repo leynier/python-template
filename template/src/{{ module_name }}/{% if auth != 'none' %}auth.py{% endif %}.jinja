@@ -80,7 +80,8 @@ def authenticate_request(
             token,
             _load_json(jwks_uri),
             claims_options={
-                "iss": {"essential": True, "value": issuer},
+                # Some providers, such as Auth0, end their issuer with a slash.
+                "iss": {"essential": True, "values": [issuer, f"{issuer}/"]},
                 "aud": {"essential": True, "value": settings.oidc_audience},
                 "sub": {"essential": True},
             },
