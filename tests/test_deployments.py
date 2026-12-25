@@ -7,6 +7,7 @@ from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 import hcl2
+import pytest
 import yaml
 from conftest import answers
 from copier import run_copy
@@ -120,6 +121,32 @@ def test_every_deployment_target_has_a_portable_adapter(tmp_path: Path) -> None:
             yaml.safe_load(yaml_file.read_text())
         for python_file in project.rglob("*.py"):
             ast.parse(python_file.read_text(), filename=str(python_file))
+
+
+@pytest.mark.parametrize(
+    ("stack_answers", "installer"),
+    [
+        ({"workload": "api", "framework": "fastapi"}, "uv_sync"),
+        (
+            {"workload": "hybrid", "framework": "scikit-learn", "serving": "bentoml"},
+            "pip_install_from_pyproject",
+        ),
+    ],
+)
+def test_modal_function_installs_the_project_dependencies(
+    tmp_path: Path, stack_answers: dict[str, object], installer: str
+) -> None:
+    """Modal's default image has none of the project's dependencies."""
+    project = render(
+        working_template(tmp_path),
+        tmp_path / "modal",
+        deploy_target="modal",
+        **stack_answers,
+    )
+    source = (project / "src/demo_project/deploy/modal_app.py").read_text()
+
+    assert "@app.function(image=image)" in source
+    assert f".{installer}(" in source
 
 
 def test_cloud_targets_render_both_iac_options(tmp_path: Path) -> None:
