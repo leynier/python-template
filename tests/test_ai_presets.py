@@ -92,6 +92,28 @@ def test_data_and_auth_vertical_slice(copie, uv: str, framework: str) -> None:
 
 
 @pytest.mark.preset
+def test_oidc_tokens_are_verified_offline(copie, uv: str) -> None:
+    """The generated OIDC tests sign and verify tokens without a provider."""
+    result = copie.copy(
+        extra_answers=answers(
+            preset="custom",
+            workload="api",
+            framework="fastapi",
+            auth="oidc",
+            use_docs=False,
+            use_codeql=False,
+            use_docker=False,
+        )
+    )
+    assert result.exception is None, result.exception
+
+    assert_ok(
+        run([uv, "run", "pytest", "tests/test_auth.py"], result.project_dir),
+        "OIDC tests",
+    )
+
+
+@pytest.mark.preset
 def test_interface_auth_vertical_slice(copie, uv: str) -> None:
     """Authentication protects an AI interface before its workload executes."""
     result = copie.copy(
