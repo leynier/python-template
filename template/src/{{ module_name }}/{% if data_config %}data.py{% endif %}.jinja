@@ -3,55 +3,65 @@
 from __future__ import annotations
 
 from typing import Any
-
-{% if sql_store not in ['none', 'supabase'] -%}
+{# Every import starts its own line and the blocks are already in isort order. #}
+{%- if sql_store not in ['none', 'supabase'] %}
 import alembic
-from sqlalchemy import Engine, create_engine
-{% if sql_abstraction == 'sqlmodel' -%}
-from sqlmodel import SQLModel
-{% else -%}
-from sqlalchemy.orm import DeclarativeBase
-{% endif -%}
-{% endif -%}
-{%- if sql_store == 'postgresql' -%}
-import psycopg
-{%- elif sql_store == 'mysql' -%}
-import pymysql
-{%- elif sql_store == 'duckdb' -%}
+{%- endif %}
+{%- if vector_store == 'chroma' %}
+import chromadb
+{%- endif %}
+{%- if sql_store == 'duckdb' %}
 import duckdb
 import duckdb_engine
 {%- endif %}
-{%- if 'supabase' in [sql_store, document_store] -%}
-from supabase import Client as SupabaseClient
+{%- if vector_store == 'lancedb' %}
+import lancedb
 {%- endif %}
-{%- if document_store == 'mongodb' -%}
-from pymongo import MongoClient
+{%- if sql_store == 'postgresql' %}
+import psycopg
 {%- endif %}
-{%- if 'beaver' in [document_store, vector_store, graph_store, cache_store] -%}
+{%- if sql_store == 'mysql' %}
+import pymysql
+{%- endif %}
+{%- if vector_store == 'weaviate' %}
+import weaviate
+{%- endif %}
+{%- if 'beaver' in [document_store, vector_store, graph_store, cache_store] %}
 from beaver import BeaverDB
 {%- endif %}
-{%- if vector_store == 'pgvector' -%}
-from pgvector.sqlalchemy import Vector
-{%- elif vector_store == 'qdrant' -%}
-from qdrant_client import QdrantClient
-{%- elif vector_store == 'chroma' -%}
-import chromadb
-{%- elif vector_store == 'lancedb' -%}
-import lancedb
-{%- elif vector_store == 'weaviate' -%}
-import weaviate
-{%- elif vector_store == 'pinecone' -%}
-from pinecone import Pinecone
-{%- elif vector_store == 'milvus' -%}
-from pymilvus import MilvusClient
-{%- endif %}
-{%- if graph_store == 'neo4j' -%}
+{%- if graph_store == 'neo4j' %}
 from neo4j import GraphDatabase
 {%- endif %}
-{%- if cache_store == 'redis' -%}
+{%- if vector_store == 'pgvector' %}
+from pgvector.sqlalchemy import Vector
+{%- endif %}
+{%- if vector_store == 'pinecone' %}
+from pinecone import Pinecone
+{%- endif %}
+{%- if vector_store == 'milvus' %}
+from pymilvus import MilvusClient
+{%- endif %}
+{%- if document_store == 'mongodb' %}
+from pymongo import MongoClient
+{%- endif %}
+{%- if vector_store == 'qdrant' %}
+from qdrant_client import QdrantClient
+{%- endif %}
+{%- if cache_store == 'redis' %}
 from redis import Redis
 {%- endif %}
-{{ "\n" if sql_store in ['none', 'supabase'] else "" -}}
+{%- if sql_store not in ['none', 'supabase'] %}
+from sqlalchemy import Engine, create_engine
+{%- if sql_abstraction == 'sqlmodel' %}
+from sqlmodel import SQLModel
+{%- else %}
+from sqlalchemy.orm import DeclarativeBase
+{%- endif %}
+{%- endif %}
+{%- if 'supabase' in [sql_store, document_store] %}
+from supabase import Client as SupabaseClient
+{%- endif %}
+
 STORES = {
     "sql": "{{ sql_store }}",
     "document": "{{ document_store }}",

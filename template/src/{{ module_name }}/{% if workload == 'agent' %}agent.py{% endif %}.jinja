@@ -60,8 +60,7 @@ def configured_framework() -> Any:
 
 
 def build_agent() -> LocalAgent:
-    """Validate the framework installation and build the local runner."""
-    configured_framework()
+    """Build the local runner."""
     return LocalAgent(framework=FRAMEWORK, provider=PROVIDER)
 
 

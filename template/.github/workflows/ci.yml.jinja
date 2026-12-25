@@ -1,5 +1,5 @@
 {%- set supported = [] -%}
-{%- for v in ["3.11", "3.12", "3.13", "3.14"] -%}
+{%- for v in ["3.12", "3.13", "3.14"] -%}
 {%- if v.split('.') | map('int') | list >= python_version.split('.') | map('int') | list -%}
 {%- set _ = supported.append(v) -%}
 {%- endif -%}

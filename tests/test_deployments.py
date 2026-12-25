@@ -2,13 +2,15 @@
 
 import ast
 import json
+import sys
 import tomllib
 from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 import hcl2
+import pytest
 import yaml
-from conftest import answers
+from conftest import answers, assert_ok, run
 from copier import run_copy
 
 TARGETS: dict[str, tuple[dict[str, object], list[str]]] = {
@@ -122,6 +124,32 @@ def test_every_deployment_target_has_a_portable_adapter(tmp_path: Path) -> None:
             ast.parse(python_file.read_text(), filename=str(python_file))
 
 
+@pytest.mark.parametrize(
+    ("stack_answers", "installer"),
+    [
+        ({"workload": "api", "framework": "fastapi"}, "uv_sync"),
+        (
+            {"workload": "hybrid", "framework": "scikit-learn", "serving": "bentoml"},
+            "pip_install_from_pyproject",
+        ),
+    ],
+)
+def test_modal_function_installs_the_project_dependencies(
+    tmp_path: Path, stack_answers: dict[str, object], installer: str
+) -> None:
+    """Modal's default image has none of the project's dependencies."""
+    project = render(
+        working_template(tmp_path),
+        tmp_path / "modal",
+        deploy_target="modal",
+        **stack_answers,
+    )
+    source = (project / "src/demo_project/deploy/modal_app.py").read_text()
+
+    assert "@app.function(image=image)" in source
+    assert f".{installer}(" in source
+
+
 def test_cloud_targets_render_both_iac_options(tmp_path: Path) -> None:
     template = working_template(tmp_path)
     cloud_targets = {
@@ -159,3 +187,29 @@ def test_cloud_targets_render_both_iac_options(tmp_path: Path) -> None:
         for hcl_file in (terraform / "infra/terraform").glob("*.tf"):
             with hcl_file.open() as stream:
                 hcl2.load(stream)
+
+
+def test_sagemaker_image_starts_the_server_for_the_serve_argument(
+    tmp_path: Path,
+) -> None:
+    """SageMaker runs ``docker run IMAGE serve``, which replaces CMD."""
+    stack_answers, _ = TARGETS["aws-sagemaker"]
+    project = render(
+        working_template(tmp_path),
+        tmp_path / "sagemaker",
+        deploy_target="aws-sagemaker",
+        **stack_answers,
+    )
+    entrypoint = next(
+        json.loads(line.removeprefix("ENTRYPOINT "))
+        for line in (project / "Dockerfile").read_text().splitlines()
+        if line.startswith("ENTRYPOINT ")
+    )
+    # A stand-in for uvicorn prints what the container would start.
+    (tmp_path / "uvicorn.py").write_text("def run(app, **options): print(app, options)")
+
+    result = run([sys.executable, *entrypoint[1:], "serve"], tmp_path)
+
+    assert_ok(result, "SageMaker entrypoint")
+    assert "demo_project.deployment:app" in result.stdout
+    assert "'port': 8080" in result.stdout
