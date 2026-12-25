@@ -39,8 +39,9 @@ uv run ruff format --check .
 uv run pytest
 ```
 
-The generated `readme.md` documents its primary entry point, environment
-variables, Docker command, deployment adapter, and release flow when enabled.
+The generated `readme.md` covers usage, development, and the release flow when
+enabled. Stacks that need them also get `.env.example`, with the environment
+variables, and `deploy/README.md`, with the deployment steps.
 
 ## Pull in later template releases
 

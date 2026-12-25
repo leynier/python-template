@@ -5,20 +5,15 @@ main benefit of the migration is gone, so it is worth testing explicitly rather
 than trusting that Copier "just works".
 """
 
-import shutil
 from pathlib import Path
 
 import copier
 import pytest
-from conftest import BASE_ANSWERS, run
-
-TEMPLATE_ROOT = Path(__file__).resolve().parent.parent
+from conftest import BASE_ANSWERS, assert_ok, run, working_template
 
 
 def _git(args: list[str], cwd: Path) -> None:
-    result = run(["git", *args], cwd)
-    if result.returncode != 0:  # pragma: no cover - only on a broken environment
-        pytest.fail(f"git {' '.join(args)} failed:\n{result.stderr}")
+    assert_ok(run(["git", *args], cwd), f"git {' '.join(args)}")
 
 
 def _init_repo(path: Path, tag: str) -> None:
@@ -30,17 +25,32 @@ def _init_repo(path: Path, tag: str) -> None:
     _git(["tag", tag], path)
 
 
+def _generate(template: Path, project: Path) -> None:
+    copier.run_copy(
+        str(template),
+        str(project),
+        data=BASE_ANSWERS | {"workload": "library", "framework": "none"},
+        defaults=True,
+        unsafe=True,
+        vcs_ref="v1.0.0",
+        quiet=True,
+    )
+
+
+def _release_notice(template: Path) -> None:
+    """Release v1.0.1 with a file that did not exist in v1.0.0."""
+    (template / "template" / "NOTICE.md.jinja").write_text(
+        "# Notice for {{ project_name }}\n"
+    )
+    _git(["add", "-A"], template)
+    _git(["commit", "-m", "add notice"], template)
+    _git(["tag", "v1.0.1"], template)
+
+
 @pytest.fixture
 def template_clone(tmp_path: Path) -> Path:
     """A standalone git copy of the template, tagged v1.0.0."""
-    clone = tmp_path / "template"
-    shutil.copytree(
-        TEMPLATE_ROOT,
-        clone,
-        ignore=shutil.ignore_patterns(
-            ".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"
-        ),
-    )
+    clone = working_template(tmp_path)
     _init_repo(clone, "v1.0.0")
     return clone
 
@@ -50,25 +60,11 @@ def test_update_pulls_in_template_changes(template_clone: Path, tmp_path: Path) 
     """A project generated from v1.0.0 receives a change made in v1.0.1."""
     project = tmp_path / "project"
 
-    copier.run_copy(
-        str(template_clone),
-        str(project),
-        data=BASE_ANSWERS | {"workload": "library", "framework": "none"},
-        defaults=True,
-        unsafe=True,
-        vcs_ref="v1.0.0",
-        quiet=True,
-    )
+    _generate(template_clone, project)
     assert (project / ".copier-answers.yml").is_file()
     _init_repo(project, "generated")
 
-    # Advance the template: add a file that did not exist in v1.0.0.
-    (template_clone / "template" / "NOTICE.md.jinja").write_text(
-        "# Notice for {{ project_name }}\n"
-    )
-    _git(["add", "-A"], template_clone)
-    _git(["commit", "-m", "add notice"], template_clone)
-    _git(["tag", "v1.0.1"], template_clone)
+    _release_notice(template_clone)
 
     copier.run_update(
         str(project),
@@ -88,24 +84,13 @@ def test_update_preserves_local_edits(template_clone: Path, tmp_path: Path) -> N
     """An unrelated file the user wrote survives the update."""
     project = tmp_path / "project"
 
-    copier.run_copy(
-        str(template_clone),
-        str(project),
-        data=BASE_ANSWERS | {"workload": "library", "framework": "none"},
-        defaults=True,
-        unsafe=True,
-        vcs_ref="v1.0.0",
-        quiet=True,
-    )
+    _generate(template_clone, project)
 
     user_file = project / "src" / "demo_project" / "my_module.py"
     user_file.write_text('"""Written by the user."""\n')
     _init_repo(project, "generated")
 
-    (template_clone / "template" / "NOTICE.md.jinja").write_text("# Notice\n")
-    _git(["add", "-A"], template_clone)
-    _git(["commit", "-m", "add notice"], template_clone)
-    _git(["tag", "v1.0.1"], template_clone)
+    _release_notice(template_clone)
 
     copier.run_update(
         str(project), defaults=True, unsafe=True, overwrite=True, quiet=True

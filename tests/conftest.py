@@ -7,6 +7,10 @@ from pathlib import Path
 
 import pytest
 
+TEMPLATE_ROOT = Path(__file__).resolve().parent.parent
+
+SIMPLE_WORKLOADS = ["library", "cli", "api"]
+
 BASE_ANSWERS: dict[str, object] = {
     "project_name": "Demo Project",
     "description": "A project generated from the template test suite",
@@ -56,3 +60,21 @@ def assert_ok(result: subprocess.CompletedProcess[str], label: str) -> None:
             f"--- stdout ---\n{result.stdout}\n"
             f"--- stderr ---\n{result.stderr}"
         )
+
+
+def assert_quality_gate(uv: str, project: Path) -> None:
+    """Run lint, format, dependency and coverage checks inside ``project``."""
+    assert_ok(run([uv, "run", "poe", "check"], project), "poe check")
+
+
+def working_template(tmp_path: Path) -> Path:
+    """Copy the working tree, without VCS data, to use it as a template."""
+    template = tmp_path / "template"
+    shutil.copytree(
+        TEMPLATE_ROOT,
+        template,
+        ignore=shutil.ignore_patterns(
+            ".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"
+        ),
+    )
+    return template

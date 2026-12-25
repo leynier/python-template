@@ -265,8 +265,7 @@ model_provider:
   type: str
   help: Provider for generative models
   default: >-
-    {%- if preset in ['pydantic-ai-openai', 'llamaindex-rag'] -%}openai
-    {%- elif preset == 'google-adk-gemini' -%}gemini
+    {%- if preset == 'google-adk-gemini' -%}gemini
     {%- elif preset == 'strands-bedrock' -%}bedrock
     {%- elif preset == 'langgraph-anthropic-api' -%}anthropic
     {%- elif preset == 'local-lingo-app' -%}ollama
@@ -459,7 +458,7 @@ auth:
 runtime_config:
   type: bool
   default: >-
-    {{ ai_capabilities in ['agents', 'rag', 'inference', 'training'] or sql_store != 'none' or document_store != 'none' or vector_store != 'none' or graph_store != 'none' or cache_store != 'none' or auth != 'none' }}
+    {{ ai_capabilities in ['agents', 'rag', 'inference', 'training'] or data_config or auth != 'none' }}
   when: false
 
 serving:
@@ -652,7 +651,6 @@ agent_instructions:
   default: true
 
 # ---------------------------------------------------------------- socials --
-# Replaces the 14 mandatory fields of the previous cookiecutter template.
 # Each handle is only asked for when its network is selected, and every one
 # defaults to your GitHub username.
 
@@ -694,7 +692,7 @@ x_handle:
 
 mastodon_url:
   type: str
-  help: Full Mastodon profile URL (instances differ, so no default)
+  help: Full Mastodon profile URL (change the instance if yours differs)
   default: "https://fosstodon.org/@{{ github_username }}"
   when: "{{ use_docs and 'mastodon' in social_links }}"
 

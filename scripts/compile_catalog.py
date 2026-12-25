@@ -124,7 +124,7 @@ def load_catalogs() -> tuple[ComponentCatalog, PresetCatalog]:
     component_ids = set(components_by_id)
     for preset in presets.presets:
         selected = _selected_component_ids(preset.answers)
-        unknown = selected - component_ids - {"none"}
+        unknown = selected - component_ids
         if unknown:
             raise ValueError(
                 f"preset {preset.id!r} references unknown components: "
@@ -218,7 +218,7 @@ def build_artifacts(
             "{%- if ai_capabilities in ['agents', 'rag', 'inference'] or 'supabase' in [sql_store, document_store] or auth | default('none', true) in ['api-key', 'supabase-auth'] %}",
             '    "pydantic>=2.13.4,<3",',
             "{%- endif %}",
-            "{%- if ai_capabilities in ['agents', 'rag', 'inference', 'training'] or sql_store != 'none' or document_store != 'none' or vector_store != 'none' or graph_store != 'none' or cache_store != 'none' or auth | default('none', true) != 'none' %}",
+            "{%- if runtime_config %}",
             '    "pydantic-settings>=2.15.0,<3",',
             "{%- endif %}",
             "{%- if framework == 'pydantic-ai' and pydantic_ai_harness | default([]) %}",

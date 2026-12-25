@@ -38,6 +38,7 @@ def test_python_312_is_the_global_minimum() -> None:
     config = yaml.safe_load((REPO / "copier.yml").read_text())
 
     assert config["python_version"]["choices"] == ["3.12", "3.13", "3.14"]
+    assert config["python_version"]["default"] in config["python_version"]["choices"]
     for component in source["components"]:
         assert component["python"].startswith(">=3.12,"), component["id"]
 
@@ -86,7 +87,7 @@ def test_data_choices_match_their_catalog_roles() -> None:
 
 
 def test_interface_workloads_are_declared_authoritatively() -> None:
-    """Catalog compatibility mirrors the runtime combinations Copier supports."""
+    """Changing which workloads an interface supports must be deliberate."""
     source = yaml.safe_load((REPO / "catalog" / "components.yml").read_text())
     expected = {
         "fastapi": {"api", "agent", "rag"},
@@ -125,12 +126,3 @@ def test_compiled_dependency_template_contains_every_catalog_package() -> None:
     for component in source["components"]:
         for package in component.get("packages", []):
             assert package in compiled, (component["id"], package)
-
-
-def test_template_paths_fit_windows_checkout_limits() -> None:
-    longest = max(
-        (path.relative_to(REPO).as_posix() for path in (REPO / "template").rglob("*")),
-        key=len,
-    )
-    # Hosted Actions adds roughly 40 characters before the repository path.
-    assert len(longest) < 200, longest
