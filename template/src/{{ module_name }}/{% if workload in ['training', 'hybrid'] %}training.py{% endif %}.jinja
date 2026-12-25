@@ -1,11 +1,3 @@
-{% set extension_modules = {
-    'lightning': 'lightning',
-    'datasets': 'datasets',
-    'accelerate': 'accelerate',
-    'peft': 'peft',
-    'trl': 'trl',
-    'optuna': 'optuna',
-} -%}
 """Offline-testable {{ framework }} training scaffold."""
 
 from __future__ import annotations
@@ -29,7 +21,7 @@ import xgboost as framework_module
 {% endif %}
 # isort: split
 {% for extension in training_extensions | default([]) | sort -%}
-import {{ extension_modules[extension] }} as {{ extension | replace('-', '_') }}_module
+import {{ extension }} as {{ extension | replace('-', '_') }}_module
 {% endfor %}
 FRAMEWORK = "{{ framework }}"
 EXTENSIONS = ({% for extension in training_extensions | default([]) %}"{{ extension }}"{% if not loop.last %}, {% endif %}{% endfor %}{% if training_extensions | default([]) | length == 1 %},{% endif %})
@@ -46,7 +38,6 @@ def installed_training_tools() -> tuple[Any, ...]:
 
 def train(values: list[float]) -> dict[str, float]:
     """Run a deterministic local smoke step without downloading model artifacts."""
-    installed_training_tools()
     mean = sum(values) / len(values) if values else 0.0
     return {"examples": float(len(values)), "mean": mean}
 

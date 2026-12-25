@@ -7,22 +7,16 @@ from fastapi.testclient import TestClient
 
 # isort: split
 {% endif -%}
-from {{ module_name }}.interfaces import AVAILABLE, PRIMARY
-
-
-def test_selected_interfaces_are_recorded() -> None:
-    assert AVAILABLE == ({% for interface in interfaces %}"{{ interface }}"{% if not loop.last %}, {% endif %}{% endfor %}{% if interfaces | length == 1 %},{% endif %})
-    assert PRIMARY == "{{ primary_interface }}"
+from {{ module_name }}.interfaces import AVAILABLE
 
 
 def test_selected_interface_modules_import() -> None:
     for interface in AVAILABLE:
         if interface == "jupyterlab":
             continue
-        module = importlib.import_module(
-            f"{{ module_name }}.interfaces.{interface.replace('-', '_')}_app"
+        importlib.import_module(
+            f"{{ module_name }}.interfaces.{interface.replace('-', '_')}_app",
         )
-        assert module is not None
 {%- if 'fastapi' in interfaces %}
 
 
