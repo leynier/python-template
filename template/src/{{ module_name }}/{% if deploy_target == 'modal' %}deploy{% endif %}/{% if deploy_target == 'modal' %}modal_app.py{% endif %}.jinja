@@ -13,8 +13,19 @@ from {{ module_name }}.deployment import app as web_app
 
 app = modal.App("{{ project_slug }}")
 
+# Modal mounts this package by itself, but not its dependencies. The paths are
+# relative to the project root, where `modal deploy` runs.
+image = modal.Image.debian_slim(python_version="{{ python_version }}")
+{%- if workload == 'hybrid' -%}
+{#- Modal's uv_sync rejects uv workspaces. #}.pip_install_from_pyproject(
+    "pyproject.toml"
+)
+{%- else -%}
+.uv_sync(extra_options="--no-dev")
+{%- endif %}
 
-@app.function()
+
+@app.function(image=image)
 @modal.asgi_app()
 def asgi_app():  # type: ignore[no-untyped-def]
     """Expose the generated ASGI app through Modal."""
