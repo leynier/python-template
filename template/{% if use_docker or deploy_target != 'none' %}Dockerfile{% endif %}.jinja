@@ -67,7 +67,9 @@ CMD ["chainlit", "run", "src/{{ module_name }}/interfaces/chainlit_app.py", "--h
 {%- elif primary_interface in ['gradio', 'nicegui', 'fasthtml', 'violetear'] -%}
 CMD ["{{ project_slug }}-{{ primary_interface }}"]
 {%- elif deploy_target == 'aws-sagemaker' -%}
-CMD ["uvicorn", "{{ module_name }}.deployment:app", "--host", "0.0.0.0", "--port", "8080"]
+# SageMaker runs `docker run IMAGE serve`, which replaces CMD. This entrypoint
+# ignores that argument; the uvicorn command line would reject it.
+ENTRYPOINT ["python", "-c", "import uvicorn; uvicorn.run('{{ module_name }}.deployment:app', host='0.0.0.0', port=8080)"]
 {%- elif deploy_target != 'none' -%}
 CMD ["uvicorn", "{{ module_name }}.deployment:app", "--host", "0.0.0.0", "--port", "8000"]
 {%- elif workload == 'cli' -%}
