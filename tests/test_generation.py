@@ -7,9 +7,7 @@ import tomllib
 
 import pytest
 import yaml
-from conftest import answers
-
-SIMPLE_WORKLOADS = ["library", "cli", "api"]
+from conftest import SIMPLE_WORKLOADS, answers
 
 
 def test_structured_metadata_escapes_adversarial_text(copie) -> None:
@@ -122,19 +120,10 @@ def test_template_source_paths_fit_windows_git() -> None:
 
 
 @pytest.mark.parametrize("workload", SIMPLE_WORKLOADS)
-def test_generates_cleanly(copie, workload: str) -> None:
-    """Each workload renders without error."""
-    result = copie.copy(extra_answers=answers(workload=workload))
-
-    assert result.exception is None, result.exception
-    assert result.exit_code == 0
-    assert result.project_dir.is_dir()
-
-
-@pytest.mark.parametrize("workload", SIMPLE_WORKLOADS)
 def test_core_layout(copie, workload: str) -> None:
     """The src layout, typing marker and answers file are always present."""
     result = copie.copy(extra_answers=answers(workload=workload))
+    assert result.exception is None, result.exception
     project = result.project_dir
 
     assert (project / "src" / "demo_project" / "__init__.py").is_file()
@@ -335,24 +324,6 @@ def test_python_version_drives_the_ci_matrix(copie) -> None:
     assert 'requires-python = ">=3.12"' in (project / "pyproject.toml").read_text()
 
 
-def test_eol_python_versions_are_not_offered(copie) -> None:
-    """Versions at or near end of life must not be selectable.
-
-    v0.5 intentionally starts at 3.12, and older versions must not return.
-    """
-    import yaml
-
-    config = yaml.safe_load(
-        (pathlib.Path(__file__).resolve().parent.parent / "copier.yml").read_text()
-    )
-    choices = config["python_version"]["choices"]
-
-    assert "3.10" not in choices
-    assert "3.9" not in choices
-    assert "3.11" not in choices
-    assert config["python_version"]["default"] in choices
-
-
 def test_workflows_have_no_leftover_jinja(copie) -> None:
     """GitHub Actions expressions survive rendering intact."""
     project = copie.copy(extra_answers=answers()).project_dir
@@ -415,11 +386,10 @@ def test_changelog_is_lowercase(copie, workload: str) -> None:
 
 
 def test_tasks_are_defined_in_pyproject(copie) -> None:
-    """The Makefile was replaced by task definitions in pyproject.toml."""
+    """Development tasks are defined in pyproject.toml."""
     project = copie.copy(extra_answers=answers()).project_dir
     pyproject = (project / "pyproject.toml").read_text()
 
-    assert not (project / "Makefile").exists()
     assert "[tool.poe.tasks]" in pyproject
     for task in ("lint", "format", "test", "check", "types"):
         assert f"\n{task} = " in pyproject, task

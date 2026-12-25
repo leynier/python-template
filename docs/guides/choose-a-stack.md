@@ -33,8 +33,8 @@ well as the successful answer path.
 ## Train or serve models
 
 Training projects choose a framework plus optional datasets, acceleration,
-fine-tuning, and experiment tooling. Hybrid projects use a `uv` workspace to
-keep training and service dependencies separate. Serving can target BentoML,
+fine-tuning, and experiment tooling. Hybrid projects use a `uv` workspace with
+one package for training and one for the service. Serving can target BentoML,
 LiteLLM, vLLM, Ollama, or Ray Serve.
 
 ## Finish with operations

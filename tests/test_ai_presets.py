@@ -4,7 +4,7 @@ from pathlib import Path
 from shutil import copyfile, copytree, ignore_patterns
 
 import pytest
-from conftest import answers, assert_ok, run
+from conftest import answers, assert_ok, assert_quality_gate, run
 from copier import run_copy
 
 PRESETS = {
@@ -53,13 +53,7 @@ def test_ai_preset_vertical_slice(
     for relative in expected_files:
         assert (project / Path(relative)).is_file(), relative
 
-    assert_ok(run([uv, "run", "ruff", "check", "."], project), "ruff check")
-    assert_ok(
-        run([uv, "run", "ruff", "format", "--check", "."], project),
-        "ruff format",
-    )
-    assert_ok(run([uv, "run", "deptry", "src"], project), "deptry")
-    assert_ok(run([uv, "run", "poe", "cov"], project), "coverage")
+    assert_quality_gate(uv, project)
 
 
 @pytest.mark.preset
@@ -82,13 +76,7 @@ def test_data_and_auth_vertical_slice(copie, uv: str, framework: str) -> None:
     assert result.exception is None, result.exception
     project = result.project_dir
 
-    assert_ok(run([uv, "run", "ruff", "check", "."], project), "ruff check")
-    assert_ok(
-        run([uv, "run", "ruff", "format", "--check", "."], project),
-        "ruff format",
-    )
-    assert_ok(run([uv, "run", "deptry", "src"], project), "deptry")
-    assert_ok(run([uv, "run", "poe", "cov"], project), "coverage")
+    assert_quality_gate(uv, project)
 
 
 @pytest.mark.preset
@@ -128,13 +116,7 @@ def test_interface_auth_vertical_slice(copie, uv: str) -> None:
     assert result.exception is None, result.exception
     project = result.project_dir
 
-    assert_ok(run([uv, "run", "ruff", "check", "."], project), "ruff check")
-    assert_ok(
-        run([uv, "run", "ruff", "format", "--check", "."], project),
-        "ruff format",
-    )
-    assert_ok(run([uv, "run", "deptry", "src"], project), "deptry")
-    assert_ok(run([uv, "run", "poe", "cov"], project), "coverage")
+    assert_quality_gate(uv, project)
 
 
 @pytest.mark.preset
@@ -267,10 +249,4 @@ def test_python_deployment_adapter_vertical_slice(
     project = result.project_dir
     assert (project / entrypoint).is_file()
 
-    assert_ok(run([uv, "run", "ruff", "check", "."], project), "ruff check")
-    assert_ok(
-        run([uv, "run", "ruff", "format", "--check", "."], project),
-        "ruff format",
-    )
-    assert_ok(run([uv, "run", "deptry", "src"], project), "deptry")
-    assert_ok(run([uv, "run", "poe", "cov"], project), "coverage")
+    assert_quality_gate(uv, project)

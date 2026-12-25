@@ -9,9 +9,7 @@ one per assertion, and CI runs them with ``-n auto``.
 """
 
 import pytest
-from conftest import answers, assert_ok, run
-
-SIMPLE_WORKLOADS = ["library", "cli", "api"]
+from conftest import SIMPLE_WORKLOADS, answers, assert_ok, run
 
 
 @pytest.mark.slow

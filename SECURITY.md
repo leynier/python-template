@@ -32,7 +32,7 @@ You can expect an initial response within 7 days.
 
 ## Security posture of this repository
 
-- GitHub Actions are pinned to release tags, and
+- GitHub Actions are pinned to commit SHAs, and
   [zizmor](https://github.com/zizmorcore/zizmor) audits every workflow on
   change. The pinning policy is declared in `zizmor.yml`.
 - Workflows declare least-privilege `permissions:`.

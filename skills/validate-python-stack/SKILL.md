@@ -15,7 +15,6 @@ Choose the validation path that matches the current directory and report exact f
 4. Run `uv run pytest -n auto`. Use focused tests first while iterating, but finish with the full suite.
 5. For every directory under `skills/`, run the skill-creator validator when available and run `npx --yes skills add . --list` to verify discovery.
 6. Generate the changed presets or custom combinations and exercise their real CLI, API, MCP, training, serving, or deployment entry point as applicable.
-7. If GitHub workflows changed and Docker is available, run the repository's local Actions validation before pushing.
 
 ## Generated Project
 
