@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from jinja2 import Environment, StrictUndefined
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 ROOT = Path(__file__).parents[1]
 MODULE_DIR = ROOT / "template/src/{{ module_name }}"
@@ -59,8 +59,11 @@ def test_selected_imports_render_valid_python(
     """Rendered modules parse and keep the generated project's lint clean."""
     (source,) = MODULE_DIR.glob(f"*%}}{filename}{{%*.jinja")
     template = Environment(
-        keep_trailing_newline=True, undefined=StrictUndefined
-    ).from_string(source.read_text())
+        loader=FileSystemLoader(MODULE_DIR),
+        autoescape=select_autoescape(),
+        keep_trailing_newline=True,
+        undefined=StrictUndefined,
+    ).get_template(source.name)
 
     rendered = {template.render(answers): answers for answers in combinations()}
     for index, (code, answers) in enumerate(rendered.items()):
