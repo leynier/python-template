@@ -1,8 +1,14 @@
 """Tests for the selected authentication strategy."""
 
+{% if auth == 'oidc' -%}
+import time
+
+{% endif -%}
 import pytest
-{% if auth == 'api-key' -%}
+{%- if auth == 'api-key' %}
 from pydantic import SecretStr
+{%- elif auth == 'oidc' %}
+from authlib.jose import JsonWebKey, jwt
 {%- endif %}
 
 from {{ module_name }}.auth import (
@@ -10,7 +16,7 @@ from {{ module_name }}.auth import (
     AuthenticationError,
     authenticate_request,
 )
-{% if auth == 'api-key' -%}
+{%- if auth in ['api-key', 'oidc'] %}
 from {{ module_name }}.settings import settings
 {%- endif %}
 
@@ -30,4 +36,41 @@ def test_api_key_authentication() -> None:
     assert authenticate_request(api_key="test-secret") == "api-key"
     with pytest.raises(AuthenticationError):
         authenticate_request(api_key="wrong")
+{%- elif auth == 'oidc' %}
+
+
+@pytest.mark.parametrize("configured", ["https://id.example", "https://id.example/"])
+@pytest.mark.parametrize(
+    ("issuer", "accepted"),
+    [
+        ("https://id.example", True),
+        ("https://id.example/", True),
+        ("https://other.example/", False),
+    ],
+)
+def test_oidc_issuer_allows_a_trailing_slash(
+    monkeypatch: pytest.MonkeyPatch, configured: str, issuer: str, accepted: bool
+) -> None:
+    key = JsonWebKey.generate_key("EC", "P-256", {"kid": "test"}, is_private=True)
+    documents = {
+        "https://id.example/.well-known/openid-configuration": {
+            "jwks_uri": "https://id.example/jwks"
+        },
+        "https://id.example/jwks": {"keys": [key.as_dict()]},
+    }
+    monkeypatch.setattr("{{ module_name }}.auth._load_json", documents.__getitem__)
+    monkeypatch.setattr(settings, "oidc_issuer", configured)
+    claims = {
+        "iss": issuer,
+        "aud": settings.oidc_audience,
+        "sub": "user-1",
+        "exp": int(time.time()) + 60,
+    }
+    token = jwt.encode({"alg": "ES256", "kid": "test"}, claims, key).decode()
+
+    if accepted:
+        assert authenticate_request(authorization=f"Bearer {token}") == "user-1"
+    else:
+        with pytest.raises(AuthenticationError):
+            authenticate_request(authorization=f"Bearer {token}")
 {%- endif %}
