@@ -1,7 +1,7 @@
 """Linux integration tests for the agent, MCP, RAG and interface presets."""
 
 from pathlib import Path
-from shutil import copytree, ignore_patterns
+from shutil import copyfile, copytree, ignore_patterns
 
 import pytest
 from conftest import answers, assert_ok, run
@@ -116,7 +116,7 @@ def test_interface_auth_vertical_slice(copie, uv: str) -> None:
 
 
 @pytest.mark.preset
-def test_ml_hybrid_vertical_slice(copie, uv: str) -> None:
+def test_ml_hybrid_vertical_slice(copie, uv: str, tmp_path: Path) -> None:
     """A lightweight hybrid stack validates training, serving and workspace wiring."""
     result = copie.copy(
         extra_answers=answers(
@@ -131,7 +131,7 @@ def test_ml_hybrid_vertical_slice(copie, uv: str) -> None:
             deploy_target="none",
             use_docs=False,
             use_codeql=False,
-            use_docker=False,
+            use_docker=True,
         )
     )
     assert result.exception is None, result.exception
@@ -139,6 +139,19 @@ def test_ml_hybrid_vertical_slice(copie, uv: str) -> None:
 
     assert (project / "packages/training/pyproject.toml").is_file()
     assert (project / "packages/service/pyproject.toml").is_file()
+
+    # The first Docker layer only has these two files, not the workspace members.
+    layer = tmp_path / "docker-layer"
+    layer.mkdir()
+    for name in ("pyproject.toml", "uv.lock"):
+        copyfile(project / name, layer / name)
+    sync = next(
+        line.split()
+        for line in (project / "Dockerfile").read_text().splitlines()
+        if line.strip().startswith("uv sync")
+    )
+    assert_ok(run([uv, *sync[1:], "--dry-run"], layer), "Docker dependency layer")
+
     assert_ok(run([uv, "run", "ruff", "check", "."], project), "ruff check")
     assert_ok(
         run([uv, "run", "ruff", "format", "--check", "."], project),
