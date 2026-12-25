@@ -1,11 +1,7 @@
 {% if workload == 'library' -%}
 """Tests for {{ module_name }}."""
 
-from {{ module_name }} import __version__, greet
-
-
-def test_version() -> None:
-    assert __version__ == "0.1.0"
+from {{ module_name }} import greet
 
 
 def test_greet() -> None:

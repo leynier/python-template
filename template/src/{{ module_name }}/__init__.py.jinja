@@ -2,14 +2,7 @@
 
 __version__ = "0.1.0"
 
-{% if workload == 'library' -%}
-__all__ = ["greet"]
-
-
-def greet(name: str) -> str:
-    """Return a friendly greeting for ``name``."""
-    return f"Hello, {name}!"
-{%- elif workload == 'cli' -%}
+{% if workload in ['library', 'cli'] -%}
 __all__ = ["greet"]
 
 
