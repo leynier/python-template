@@ -3,7 +3,7 @@ site_name = "Python Template"
 site_url = "https://python-template.leynier.dev/"
 site_description = "Generate production-ready Python and AI stacks by combining frameworks, data engines, tooling, and cloud deployment."
 site_author = "Leynier Gutiérrez González"
-copyright = "Copyright &copy; 2026 Leynier Gutiérrez González"
+copyright = "Copyright &copy; 2027 Leynier Gutiérrez González"
 
 repo_url = "https://github.com/leynier/python-template"
 repo_name = "leynier/python-template"
